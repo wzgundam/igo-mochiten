@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東書 囲碁の会 持ち点表</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261218a">
 </head>
 <body>
 <header class="top">
@@ -23,9 +23,9 @@
   <h2>対局の記録（新しい順）</h2>
   <div class="card"><table class="hist" id="hist"></table></div>
 </main>
-<script src="config.js?v=20261217b"></script>
-<script src="assets/app.js?v=20261217b"></script>
-<script src="assets/avatars.js?v=20261217b"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="assets/app.js?v=20261218a"></script>
+<script src="assets/avatars.js?v=20261218a"></script>
 <script>
 (async function () {
   const { esc, resultsHtml, fmtDate, nameOf } = Igo;
@@ -39,7 +39,7 @@
   document.getElementById("hero").innerHTML = `
     <div class="hero-face">${IgoAvatar.avatarSVG(no, 112)}</div>
     <div><div class="label">${Igo.whiteCircle(no)} ${esc(s.member.name)} さんの現在の持ち点</div>
-    <div class="big">${s.current ?? "—"}</div></div>
+    <div class="big">${s.current ?? "—"}</div>${s.pending.length ? `<div class="hero-pending">${Igo.pendingNote(s)}</div>` : ""}</div>
     <div class="stats">
       <div><span class="mini-stone w"></span><b>${s.W}</b><span>勝</span></div>
       <div><span class="mini-stone b"></span><b>${s.L}</b><span>敗</span></div>
@@ -114,7 +114,13 @@
   }
   document.getElementById("hist").innerHTML =
     `<thead><tr><th>日付</th><th>結果（○勝 ●負 △持碁）</th><th>増減</th><th style="text-align:right">持ち点</th></tr></thead><tbody>` +
-    (rows.reverse().join("") || `<tr><td colspan="4" class="empty">記録がありません</td></tr>`) + `</tbody>`;
+    (s.pending.map((p, i) => ({ ...p, after: s.current + s.pending.slice(0, i + 1).reduce((t, q) => t + q.delta, 0) })).reverse().map((p) => {
+      const words = p.res.map((z) => `${nameOf(model, z.o)}${z.r === "W" ? "○" : z.r === "L" ? "●" : "△"}`).join("、");
+      return `<tr class="pending-row"><td>${fmtDate(p.date)}<br><span class="pending-cell">反映待ち</span></td>
+        <td>${resultsHtml(p.res, model)}<div class="vs">${esc(words)}</div></td>
+        <td>${Igo.deltaHtml(p.delta)}</td>
+        <td class="num">${p.after}</td></tr>`;
+    }).join("") + rows.reverse().join("") || `<tr><td colspan="4" class="empty">記録がありません</td></tr>`) + `</tbody>`;
 })();
 </script>
 </body>

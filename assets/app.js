@@ -22,10 +22,20 @@
   }
 
   // ---------- 日付 ----------
+  // 日本時間の今日（端末の時刻設定に関係なく）
   function todayISO() {
-    const d = new Date();
-    const p = (x) => String(x).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (e) {
+      const d = new Date();
+      const p = (x) => String(x).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+  }
+  function pendingNote(s) {
+    if (!s.pending || !s.pending.length) return "";
+    const d = s.pendingDelta;
+    return `<span class="pending-note">本日の対局 ${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : "±0"}（対局終了後に反映 → ${s.after}）</span>`;
   }
   function fmtDate(iso, withYear = true) {
     const [y, m, d] = iso.split("-");
@@ -98,6 +108,7 @@
     const byNo = new Map(members.map((m) => [m.no, m]));
     const imported = new Set(base.dates);
     const firstDate = base.dates[0];
+    const today = todayISO();
     const lastImported = base.dates[base.dates.length - 1];
 
     // 日付ごとに追加記録をまとめる
@@ -130,6 +141,7 @@
       let running = m.start;
       let active = false;
       const cells = {};
+      const pending = [];
       for (const d of dates) {
         const cell = { res: [], adj: 0, pts: null, absent: true };
         if (d === firstDate) {
@@ -152,13 +164,21 @@
         const ex = extra.get(d) && extra.get(d).get(m.no);
         if (ex) {
           const delta = ex.res.reduce((s, x) => s + (x.r === "W" ? 1 : x.r === "L" ? -1 : 0), 0) + ex.adj;
-          running = (running || 0) + delta;
           cell.res = cell.res.concat(ex.res);
           cell.adj += ex.adj;
-          cell.pts = running;
-          cell.absent = false;
           cell.extra = ex;
           active = true;
+          if (!imported.has(d) && d >= today) {
+            // 対局日が終わるまでは持ち点に反映しない（その日の対局はすべて当日開始時の点で行う）
+            cell.provisional = true;
+            cell.pending = delta;
+            cell.pts = running; // 当日開始時の点
+            pending.push({ date: d, delta, res: ex.res });
+          } else {
+            running = (running || 0) + delta;
+            cell.pts = running;
+            cell.absent = false;
+          }
         } else if (!imported.has(d) && active) {
           cell.pts = running; // 欠席: 前回の点を引き継ぎ
         }
@@ -167,7 +187,8 @@
       // 通算成績
       let W = 0, L = 0, D = 0;
       for (const d of dates) for (const x of cells[d].res) x.r === "W" ? W++ : x.r === "L" ? L++ : D++;
-      series.set(m.no, { member: m, cells, current: running, active, W, L, D });
+      const pendingDelta = pending.reduce((t, p) => t + p.delta, 0);
+      series.set(m.no, { member: m, cells, current: running, active, W, L, D, pending, pendingDelta, after: running + pendingDelta });
     }
 
     // 最新の点が変わった日
@@ -231,7 +252,7 @@
   }
 
   window.Igo = {
-    CFG, whiteCircle, blackCircle, resultMark, todayISO, fmtDate,
+    CFG, whiteCircle, blackCircle, resultMark, todayISO, fmtDate, pendingNote,
     loadAll, post, getKey, setKey, getMe, setMe, captureKeyFromUrl, hasApi,
     esc, nameOf, resultsHtml, deltaHtml, banner,
   };

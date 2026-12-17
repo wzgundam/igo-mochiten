@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東書 囲碁の会 持ち点表</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261218a">
 </head>
 <body>
 <header class="top">
@@ -28,9 +28,9 @@
     <p class="muted">白丸 ① = その番号の人に勝ち、黒丸 ❶ = 負け、△ = 持碁。薄い数字は欠席（前回の点を引き継ぎ）。</p>
   </section>
 </main>
-<script src="config.js?v=20261217b"></script>
-<script src="assets/app.js?v=20261217b"></script>
-<script src="assets/avatars.js?v=20261217b"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="assets/app.js?v=20261218a"></script>
+<script src="assets/avatars.js?v=20261218a"></script>
 <script>
 (async function () {
   const { esc, resultsHtml, deltaHtml, fmtDate } = Igo;
@@ -42,7 +42,7 @@
   const rows = model.members.map((m) => {
     const s = model.series.get(m.no);
     const top = s.active && s.current === topPts;
-    const sub = s.lastDate ? `最終対局 ${fmtDate(s.lastDate)}<br>通算 ${s.W}勝${s.L}敗${s.D ? s.D + "分" : ""}` : "対局記録なし";
+    const sub = (s.lastDate || s.pending.length ? `${s.lastDate ? `最終対局 ${fmtDate(s.lastDate)}<br>` : ""}通算 ${s.W}勝${s.L}敗${s.D ? s.D + "分" : ""}` : "対局記録なし") + (s.pending.length ? "<br>" + Igo.pendingNote(s) : "");
     return `<li class="${s.active ? "" : "inactive"} ${top ? "rank-1" : ""}"><a class="row-link" href="member.html?no=${m.no}">
       <span class="face">${IgoAvatar.avatarSVG(m.no, 60)}<span class="no">${m.no}</span></span>
       <span><span class="nm">${esc(m.name)}</span><br><span class="sub">${sub}</span></span>
@@ -60,7 +60,7 @@
     for (const d of dates) {
       const c = s.cells[d];
       const p = c.pts == null ? "" : `<span class="p ${c.absent ? "carry" : ""}">${c.pts}</span>`;
-      const adj = c.adj ? `<span class="muted">${c.adj > 0 ? "+" : ""}${c.adj}</span>` : "";
+      const adj = (c.adj ? `<span class="muted">${c.adj > 0 ? "+" : ""}${c.adj}</span>` : "") + (c.provisional ? `<span class="pending-cell">反映待ち ${c.pending > 0 ? "+" : ""}${c.pending}</span>` : "");
       html += `<td>${p}<span class="r">${resultsHtml(c.res, model)}${adj}</span></td>`;
     }
     html += `</tr>`;

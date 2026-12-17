@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>対局結果の入力 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/style.css?v=20261218a">
 </head>
 <body>
 <header class="top">
@@ -89,8 +89,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="config.js?v=20261217b"></script>
-<script src="assets/app.js?v=20261217b"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="assets/app.js?v=20261218a"></script>
 <script>
 (async function () {
   const { esc, nameOf, whiteCircle } = Igo;
@@ -142,6 +142,19 @@
       ((+r.w === a && +r.l === b) || (+r.w === b && +r.l === a)));
   }
 
+  // 対局日がまだ終わっていない（今日以降）なら、点数は対局終了後に反映
+  function isPendingDate() { return date() >= Igo.todayISO() && !model.imported.has(date()); }
+  function pointsLine(s, delta, hasNew) {
+    if (isPendingDate()) {
+      const total = s.pendingDelta + delta;
+      return `${esc(s.member.name)} さん　<span class="muted">現在の持ち点</span> <b>${s.current}</b>` +
+        (total || hasNew || s.pending.length ? `<br><span class="muted">${Igo.fmtDate(date())} の対局終了後</span> → <b>${s.current + total}</b> ${Igo.deltaHtml(total)}<br><span class="pending-note">※その日の対局がすべて終わってから持ち点に反映されます（当日の対局は開始時の持ち点で行います）</span>` : "");
+    }
+    return hasNew
+      ? `${esc(s.member.name)} さん　<span class="muted">持ち点</span> <b>${s.current}</b> → <b>${s.current + delta}</b> ${Igo.deltaHtml(delta)}`
+      : `${esc(s.member.name)} さんの持ち点 <b>${s.current ?? "—"}</b>`;
+  }
+
   function render() {
     const m = me();
 
@@ -182,9 +195,7 @@
       const s = model.series.get(m);
       const delta = deltaOf(pending);
       $("preview").hidden = false;
-      $("preview").innerHTML = pending.length
-        ? `${esc(s.member.name)} さん　<span class="muted">持ち点</span> <b>${s.current}</b> → <b>${s.current + delta}</b> ${Igo.deltaHtml(delta)}`
-        : `${esc(s.member.name)} さんの持ち点 <b>${s.current ?? "—"}</b>`;
+      $("preview").innerHTML = pointsLine(s, delta, pending.length > 0);
     } else $("preview").hidden = true;
 
     // 登録済み（この日・自分）
@@ -237,7 +248,7 @@
     $("mBody").innerHTML = `
       <p class="m-meta">${Igo.fmtDate(date())}　${esc(s.member.name)} さん</p>
       <ul class="list m-list">${pending.map((p) => `<li><span class="mini-stone ${RES[p.r].stone}"></span><span class="t">${esc(nameOf(model, p.o))} さんに <b class="res-${p.r}">${RES[p.r].label}</b></span></li>`).join("")}</ul>
-      <p class="m-sum">${w}勝 ${l}敗${d ? ` ${d}持碁` : ""}　持ち点 <b>${s.current}</b> → <b>${s.current + delta}</b> ${Igo.deltaHtml(delta)}</p>`;
+      <p class="m-sum">${w}勝 ${l}敗${d ? ` ${d}持碁` : ""}</p><div class="m-sum">${pointsLine(s, delta, true)}</div>`;
     $("modal").hidden = false;
     $("mOk").focus();
     return new Promise((resolve) => {
@@ -255,21 +266,23 @@
       ? { date: date(), w: p.o, l: m, draw: false, by: m }
       : { date: date(), w: m, l: p.o, draw: p.r === "D", by: m });
     try {
-      const before = model.series.get(m).current;
+      const s0 = model.series.get(m), wasPending = isPendingDate(), before = wasPending ? s0.after : s0.current;
       await Igo.post({ action: "add", games });
       pending = [];
       await refresh();
-      showImpact(before, model.series.get(m).current, model.series.get(m).member.name);
+      const s1 = model.series.get(m);
+      showImpact(before, wasPending ? s1.after : s1.current, s1.member.name, wasPending, s1.current);
     } catch (e) { toast(e.message); $("send").disabled = false; }
   };
 
   // 登録完了: 石を打ち込む演出
-  function showImpact(before, after, name) {
+  function showImpact(before, after, name, isPending, nowPts) {
     const box = $("impact");
     const d = after - before;
     $("impStone").className = "big-stone " + (d < 0 ? "b" : "w");
     $("impMsg").innerHTML = `
-      <div class="pts">${before} → ${after}${Igo.deltaHtml(d)}</div>
+      ${isPending ? `<p class="imp-note">本日の成績 ${Igo.deltaHtml(after - nowPts)}　対局終了後に持ち点へ反映</p>` : ""}
+      <div class="pts">${isPending ? nowPts : before} → ${after}${Igo.deltaHtml(isPending ? after - nowPts : d)}</div>
       <p>${esc(name)} さん、登録しました</p>
       <p class="hint">画面をタップして閉じる</p>`;
     // アニメーションを毎回最初から再生する
