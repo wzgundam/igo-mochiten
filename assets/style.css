@@ -264,6 +264,15 @@ input[type=date] {
 }
 input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input[type=date]::-webkit-calendar-picker-indicator { margin-left: auto; }
+/* 枠は外側の箱が持ち、中の日付欄がどれだけ広がっても箱の外には出さない */
+.date-box {
+  width: 100%; max-width: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: var(--radius);
+  background: #fff; min-height: 50px; display: flex; align-items: center;
+}
+.date-box input[type=date] {
+  border: 0; border-radius: 0; background: transparent; width: 100%; min-width: 0; max-width: 100%;
+  min-height: 44px; padding: 6px 12px; margin: 0; box-sizing: border-box; text-align: left;
+}
 .field, .card, .sec { min-width: 0; max-width: 100%; }
 main.wrap { overflow-x: hidden; }
 .step { margin-top: 26px; }
