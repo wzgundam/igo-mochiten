@@ -191,7 +191,15 @@ header.top .btn.primary { background: var(--gold); color: #000; }
 .mk-d { font-size: 14px; color: var(--ink-2); }
 
 /* ---- 一覧表 ---- */
-.grid-wrap { overflow: auto; max-height: 75vh; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--surface); box-shadow: var(--panel-shadow); }
+.grid-wrap {
+  overflow: auto; max-height: 72vh; max-height: 72svh; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--surface); box-shadow: var(--panel-shadow);
+  /* スマホ: 表の中だけがスクロールし、ページ全体は動かない */
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
+  position: relative; max-width: 100%;
+}
+/* ページ全体が横に揺れないように */
+html, body { overflow-x: hidden; max-width: 100%; }
+body { overscroll-behavior-x: none; }
 table.grid { border-collapse: separate; border-spacing: 0; font-size: 13px; }
 table.grid th, table.grid td { padding: 4px 8px; border-bottom: 1px solid var(--soft); border-right: 1px solid var(--soft); white-space: nowrap; text-align: center; }
 table.grid thead th { position: sticky; top: 0; background: var(--night); color: var(--gold-2); z-index: 2; font-family: var(--display); font-weight: 800; border-color: #333; }
