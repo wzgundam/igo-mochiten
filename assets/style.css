@@ -191,12 +191,19 @@ header.top .btn.primary { background: var(--gold); color: #000; }
 .mk-d { font-size: 14px; color: var(--ink-2); }
 
 /* ---- 一覧表 ---- */
+/* 名前の列はスクロール領域の外に置き、日付の部分だけが横に動く（iPhone の跳ね返りでも名前は動かない） */
 .grid-wrap {
-  overflow: auto; max-height: 72vh; max-height: 72svh; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--surface); box-shadow: var(--panel-shadow);
-  /* スマホ: 表の中だけがスクロールし、ページ全体は動かない */
-  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
-  position: relative; max-width: 100%;
+  display: flex; align-items: flex-start; overflow: hidden; max-width: 100%;
+  border: 3px solid var(--ink); border-radius: var(--radius); background: var(--surface); box-shadow: var(--panel-shadow);
 }
+.grid-names { flex: none; border-right: 2px solid var(--ink); position: relative; z-index: 1; box-shadow: 3px 0 6px rgba(0,0,0,.12); }
+.grid-scroll {
+  flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+}
+table.grid thead th { height: 38px; box-sizing: border-box; }
+table.grid tbody th, table.grid tbody td { height: 60px; box-sizing: border-box; }
+.grid-names th.nm { border-right: 0 !important; }
 /* ページ全体が横に揺れないように */
 html, body { overflow-x: hidden; max-width: 100%; }
 body { overscroll-behavior-x: none; }
