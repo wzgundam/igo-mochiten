@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>対局結果の入力 - 東書 囲碁の会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./"><span class="stone b"></span><span class="stone w"></span> 対局結果の入力</a></h1>
+  <a class="btn" href="./">持ち点表</a>
+</header>
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- 合言葉 -->
+  <section id="gate" class="card sec" hidden>
+    <div class="field">
+      <label for="pass">合言葉</label>
+      <input id="pass" type="password" autocomplete="off" placeholder="会の合言葉を入力">
+    </div>
+    <button class="btn primary block" id="passBtn">確認</button>
+    <p class="muted">QRコードから開くと合言葉は自動で入ります。</p>
+  </section>
+
+  <section id="form" hidden>
+    <div class="card sec">
+      <div class="field">
+        <label for="date">対局日</label>
+        <input id="date" type="date">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="me">自分の名前</label>
+        <select id="me"></select>
+      </div>
+    </div>
+
+    <div class="card preview" id="preview" hidden></div>
+
+    <div class="step">
+      <div class="step-h"><span class="step-no">一</span>対局相手を選ぶ</div>
+      <div class="chips" id="opps"></div>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="step-no">二</span>結果を選ぶ</div>
+      <div class="res-btns" id="resBtns">
+        <button class="res-btn" data-r="W" aria-pressed="false" disabled><span class="big-stone w"></span><b>勝ち</b><small>白丸 ○</small></button>
+        <button class="res-btn" data-r="L" aria-pressed="false" disabled><span class="big-stone b"></span><b>負け</b><small>黒丸 ●</small></button>
+        <button class="res-btn" data-r="D" aria-pressed="false" disabled><span class="big-stone d"></span><b>持碁</b><small>引き分け △</small></button>
+      </div>
+      <div class="selection" id="selection"></div>
+      <button class="btn primary block" id="addBtn" disabled>＋ この対局を追加</button>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="step-no">三</span>送信する対局<span class="count" id="pendCount"></span></div>
+      <ul class="list card pending" id="pending"></ul>
+      <button class="btn seal block" id="send" disabled>この内容で登録する</button>
+    </div>
+
+    <h2 id="doneTitle">登録済みの対局</h2>
+    <ul class="list card done" id="done"></ul>
+    <p class="muted">相手の方がすでに登録した対局は、ここに表示されます（同じ対局を二重に登録しないでください）。間違えた対局は「取消」で削除できます。</p>
+  </section>
+</main>
+
+<!-- 登録確認 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h3 id="mTitle">この内容で登録しますか？</h3>
+    <div id="mBody"></div>
+    <div class="modal-btns">
+      <button class="btn" id="mCancel">戻る</button>
+      <button class="btn seal" id="mOk">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登録完了の演出 -->
+<div class="impact" id="impact" hidden>
+  <div class="board"></div>
+  <div class="flash-white"></div>
+  <div class="slam"><span class="big-stone b" id="impStone"></span></div>
+  <div class="sfx">パチィッ!!</div>
+  <div class="msg" id="impMsg"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(async function () {
+  const { esc, nameOf, whiteCircle } = Igo;
+  Igo.captureKeyFromUrl();
+  const $ = (id) => document.getElementById(id);
+  let model = await Igo.loadAll();
+  Igo.banner(model, $("banner"));
+
+  let opp = 0;      // 選択中の相手
+  let res = "";     // 選択中の結果 W/L/D
+  let pending = [];
+  let flashIndex = -1;
+
+  const RES = {
+    W: { label: "勝ち", stone: "w" },
+    L: { label: "負け", stone: "b" },
+    D: { label: "持碁", stone: "d" },
+  };
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3000);
+  }
+
+  // ---- 合言葉 ----
+  async function checkGate() {
+    if (!Igo.hasApi() || Igo.getKey()) { $("gate").hidden = true; $("form").hidden = false; return; }
+    $("gate").hidden = false; $("form").hidden = true;
+  }
+  $("passBtn").onclick = async () => {
+    Igo.setKey($("pass").value.trim());
+    try { await Igo.post({ action: "check" }); await checkGate(); }
+    catch (e) { Igo.setKey(""); toast(e.message); }
+  };
+
+  // ---- 初期値 ----
+  $("date").value = Igo.todayISO();
+  const activeFirst = model.members.slice().sort((a, b) => (model.series.get(b.no).active - model.series.get(a.no).active) || a.no - b.no);
+  $("me").innerHTML = `<option value="">— 選んでください —</option>` +
+    activeFirst.map((m) => `<option value="${m.no}">${whiteCircle(m.no)} ${esc(m.name)}</option>`).join("");
+  if (Igo.getMe()) $("me").value = String(Igo.getMe());
+
+  const me = () => +$("me").value || 0;
+  const date = () => $("date").value;
+  const deltaOf = (list) => list.reduce((t, p) => t + (p.r === "W" ? 1 : p.r === "L" ? -1 : 0), 0);
+
+  function gamesOn(d, a, b) {
+    return model.records.filter((r) => r.type !== "adj" && r.date === d &&
+      ((+r.w === a && +r.l === b) || (+r.w === b && +r.l === a)));
+  }
+
+  function render() {
+    const m = me();
+
+    // 一 相手
+    $("opps").innerHTML = activeFirst.filter((x) => x.no !== m).map((x) => {
+      const s = model.series.get(x.no);
+      return `<button class="chip" aria-pressed="${x.no === opp}" data-no="${x.no}"><span class="n">${whiteCircle(x.no)}</span>${esc(x.name)}<small>${s.current ?? ""}</small></button>`;
+    }).join("");
+    $("opps").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { opp = opp === +b.dataset.no ? 0 : +b.dataset.no; render(); }));
+
+    // 二 結果
+    document.querySelectorAll(".res-btn").forEach((b) => {
+      b.disabled = !m;
+      b.setAttribute("aria-pressed", String(b.dataset.r === res));
+    });
+    const sel = $("selection");
+    if (!m) sel.innerHTML = `<span class="muted">まず「自分の名前」を選んでください</span>`;
+    else if (opp && res)
+      sel.innerHTML = `<span class="mini-stone ${RES[res].stone}"></span><b>${esc(nameOf(model, opp))}</b> さんに <b class="res-${res}">${RES[res].label}</b>`;
+    else sel.innerHTML = `<span class="muted">${opp ? `相手：${esc(nameOf(model, opp))}　→ 結果を選んでください` : res ? `結果：${RES[res].label}　→ 相手を選んでください` : "相手と結果を選ぶと、ここに表示されます"}</span>`;
+    sel.classList.toggle("ready", !!(m && opp && res));
+    $("addBtn").disabled = !(m && opp && res);
+
+    // 三 送信する対局
+    $("pendCount").textContent = pending.length ? `${pending.length}局` : "";
+    $("pending").innerHTML = pending.length ? pending.map((p, i) =>
+      `<li class="${i === flashIndex ? "flash" : ""}"><span class="mini-stone ${RES[p.r].stone}"></span>
+        <span class="t">${esc(nameOf(model, p.o))} さんに <b class="res-${p.r}">${RES[p.r].label}</b></span>
+        <button class="btn small ghost" data-i="${i}" aria-label="削除">✕</button></li>`
+    ).join("") : `<li class="empty">相手と結果を選んで「＋ この対局を追加」を押してください</li>`;
+    $("pending").querySelectorAll("button").forEach((b) => (b.onclick = () => { pending.splice(+b.dataset.i, 1); flashIndex = -1; render(); }));
+    flashIndex = -1;
+    $("send").disabled = !(m && pending.length);
+    $("send").textContent = pending.length ? `この内容で登録する（${pending.length}局）` : "この内容で登録する";
+
+    // 点数の見込み
+    if (m) {
+      const s = model.series.get(m);
+      const delta = deltaOf(pending);
+      $("preview").hidden = false;
+      $("preview").innerHTML = pending.length
+        ? `${esc(s.member.name)} さん　<span class="muted">持ち点</span> <b>${s.current}</b> → <b>${s.current + delta}</b> ${Igo.deltaHtml(delta)}`
+        : `${esc(s.member.name)} さんの持ち点 <b>${s.current ?? "—"}</b>`;
+    } else $("preview").hidden = true;
+
+    // 登録済み（この日・自分）
+    const d = date();
+    $("doneTitle").textContent = `登録済みの対局（${Igo.fmtDate(d)}）`;
+    const done = model.records.filter((r) => r.type !== "adj" && r.date === d && (!m || +r.w === m || +r.l === m));
+    $("done").innerHTML = done.length ? done.map((r) => {
+      const draw = r.draw === true || r.draw === "TRUE" || r.draw === "true";
+      const mine = m && (+r.w === m || +r.l === m);
+      const other = mine ? (+r.w === m ? +r.l : +r.w) : 0;
+      const myRes = draw ? "D" : +r.w === m ? "W" : "L";
+      const txt = mine
+        ? `<span class="mini-stone ${RES[myRes].stone}"></span><span class="t">${esc(nameOf(model, other))} さんに <b class="res-${myRes}">${RES[myRes].label}</b>`
+        : `<span class="t">${esc(nameOf(model, r.w))} ${draw ? "△" : "○"} ${esc(nameOf(model, r.l))}`;
+      return `<li>${txt}${r.by ? `<br><span class="muted">入力: ${esc(nameOf(model, r.by))}</span>` : ""}</span><button class="btn small danger" data-id="${esc(r.id)}">取消</button></li>`;
+    }).join("") : `<li class="empty">この日の登録はまだありません</li>`;
+    $("done").querySelectorAll("button").forEach((b) => (b.onclick = () => del(b.dataset.id)));
+  }
+
+  // 結果ボタン（選択するだけ）
+  document.querySelectorAll(".res-btn").forEach((b) => (b.onclick = () => {
+    res = res === b.dataset.r ? "" : b.dataset.r;
+    render();
+  }));
+
+  // 追加
+  $("addBtn").onclick = () => {
+    const m = me();
+    if (!m || !opp || !res) return;
+    const already = gamesOn(date(), m, opp).length + pending.filter((p) => p.o === opp).length;
+    if (already && !confirm(`${nameOf(model, opp)} さんとの対局はこの日すでに ${already} 局あります。\n相手の方が入力済みの場合は登録不要です。\n別の対局として追加しますか？`)) return;
+    pending.push({ o: opp, r: res });
+    flashIndex = pending.length - 1;
+    opp = 0; res = "";
+    render();
+    $("pending").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  $("me").onchange = () => { Igo.setMe(me()); opp = 0; res = ""; pending = []; render(); };
+  $("date").onchange = render;
+
+  async function refresh() { model = await Igo.loadAll(); render(); }
+
+  // 登録 → 確認メッセージ
+  function askConfirm() {
+    const m = me();
+    const s = model.series.get(m);
+    const delta = deltaOf(pending);
+    const w = pending.filter((p) => p.r === "W").length, l = pending.filter((p) => p.r === "L").length, d = pending.length - w - l;
+    $("mBody").innerHTML = `
+      <p class="m-meta">${Igo.fmtDate(date())}　${esc(s.member.name)} さん</p>
+      <ul class="list m-list">${pending.map((p) => `<li><span class="mini-stone ${RES[p.r].stone}"></span><span class="t">${esc(nameOf(model, p.o))} さんに <b class="res-${p.r}">${RES[p.r].label}</b></span></li>`).join("")}</ul>
+      <p class="m-sum">${w}勝 ${l}敗${d ? ` ${d}持碁` : ""}　持ち点 <b>${s.current}</b> → <b>${s.current + delta}</b> ${Igo.deltaHtml(delta)}</p>`;
+    $("modal").hidden = false;
+    $("mOk").focus();
+    return new Promise((resolve) => {
+      $("mOk").onclick = () => { $("modal").hidden = true; resolve(true); };
+      $("mCancel").onclick = () => { $("modal").hidden = true; resolve(false); };
+      $("modal").onclick = (e) => { if (e.target === $("modal")) { $("modal").hidden = true; resolve(false); } };
+    });
+  }
+
+  $("send").onclick = async () => {
+    const m = me();
+    if (!(await askConfirm())) return;
+    $("send").disabled = true;
+    const games = pending.map((p) => p.r === "L"
+      ? { date: date(), w: p.o, l: m, draw: false, by: m }
+      : { date: date(), w: m, l: p.o, draw: p.r === "D", by: m });
+    try {
+      const before = model.series.get(m).current;
+      await Igo.post({ action: "add", games });
+      pending = [];
+      await refresh();
+      showImpact(before, model.series.get(m).current, model.series.get(m).member.name);
+    } catch (e) { toast(e.message); $("send").disabled = false; }
+  };
+
+  // 登録完了: 石を打ち込む演出
+  function showImpact(before, after, name) {
+    const box = $("impact");
+    const d = after - before;
+    $("impStone").className = "big-stone " + (d < 0 ? "b" : "w");
+    $("impMsg").innerHTML = `
+      <div class="pts">${before} → ${after}${Igo.deltaHtml(d)}</div>
+      <p>${esc(name)} さん、登録しました</p>
+      <p class="hint">画面をタップして閉じる</p>`;
+    // アニメーションを毎回最初から再生する
+    box.hidden = true; void box.offsetWidth; box.hidden = false;
+    const close = () => { box.hidden = true; clearTimeout(t); };
+    const t = setTimeout(close, 4500);
+    box.onclick = close;
+  }
+
+  async function del(id) {
+    if (!confirm("この対局の登録を取り消しますか？")) return;
+    try { await Igo.post({ action: "delete", id }); await refresh(); toast("取り消しました"); }
+    catch (e) { toast(e.message); }
+  }
+
+  await checkGate();
+  render();
+})();
+</script>
+</body>
+</html>

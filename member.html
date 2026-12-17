@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東書 囲碁の会 持ち点表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./"><span class="stone b"></span><span class="stone w"></span> 東書 囲碁の会 持ち点表</a></h1>
+  <a class="btn primary" href="input.html">結果を入力</a>
+</header>
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <p><a href="./">← 一覧に戻る</a></p>
+  <div class="card hero" id="hero"></div>
+
+  <h2>持ち点の推移</h2>
+  <div class="card chart-box" id="chart"></div>
+
+  <h2>対局の記録（新しい順）</h2>
+  <div class="card"><table class="hist" id="hist"></table></div>
+</main>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/avatars.js"></script>
+<script>
+(async function () {
+  const { esc, resultsHtml, fmtDate, nameOf } = Igo;
+  const no = +new URLSearchParams(location.search).get("no");
+  const model = await Igo.loadAll();
+  Igo.banner(model, document.getElementById("banner"));
+  const s = model.series.get(no);
+  if (!s) { document.getElementById("hero").innerHTML = `<div class="sec">該当する人がいません。</div>`; return; }
+  document.title = `${s.member.name} - 持ち点`;
+
+  document.getElementById("hero").innerHTML = `
+    <div class="hero-face">${IgoAvatar.avatarSVG(no, 112)}</div>
+    <div><div class="label">${Igo.whiteCircle(no)} ${esc(s.member.name)} さんの現在の持ち点</div>
+    <div class="big">${s.current ?? "—"}</div></div>
+    <div class="stats">
+      <div><span class="mini-stone w"></span><b>${s.W}</b><span>勝</span></div>
+      <div><span class="mini-stone b"></span><b>${s.L}</b><span>敗</span></div>
+      <div><span class="mini-stone d"></span><b>${s.D}</b><span>持碁</span></div>
+    </div>`;
+
+  // 出席した日の点（記録がある日）
+  const pts = model.dates
+    .map((d) => ({ d, c: s.cells[d] }))
+    .filter((x) => x.c.pts != null && !x.c.absent);
+
+  // ---- 折れ線グラフ（1系列）----
+  (function chart() {
+    const box = document.getElementById("chart");
+    if (pts.length < 2) { box.innerHTML = `<div class="empty">記録が少ないためグラフは表示できません。</div>`; return; }
+    const W = Math.max(300, Math.min(840, box.clientWidth - 12)), H = 220, L = 40, R = 14, T = 12, B = 26;
+    const vals = pts.map((p) => p.c.pts);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 4) { lo -= 2; hi += 2; }
+    lo = Math.floor(lo) - 1; hi = Math.ceil(hi) + 1;
+    const x = (i) => L + (i * (W - L - R)) / (pts.length - 1);
+    const y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+    const step = Math.max(1, Math.ceil((hi - lo) / 5));
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="持ち点の推移">`;
+    svg += `<g class="axis">`;
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    }
+    const every = Math.ceil(pts.length / Math.max(3, Math.floor(W / 90)));
+    pts.forEach((p, i) => {
+      if ((i % every === 0 && pts.length - 1 - i >= every * 0.7) || i === pts.length - 1)
+        svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${fmtDate(p.d)}</text>`;
+    });
+    svg += `</g>`;
+    svg += `<polyline class="series" points="${pts.map((p, i) => `${x(i)},${y(p.c.pts)}`).join(" ")}"/>`;
+    svg += `<line class="cross" id="cross" y1="${T}" y2="${H - B}" visibility="hidden"/>`;
+    pts.forEach((p, i) => { svg += `<circle class="dot" cx="${x(i)}" cy="${y(p.c.pts)}" r="4"/>`; });
+    const half = (W - L - R) / (pts.length - 1) / 2;
+    pts.forEach((p, i) => { svg += `<rect class="hit" data-i="${i}" x="${x(i) - half}" y="${T}" width="${half * 2}" height="${H - T - B}"/>`; });
+    svg += `</svg><div class="tip" hidden></div>`;
+    box.innerHTML = svg;
+    const tip = box.querySelector(".tip"), cross = box.querySelector("#cross"), el = box.querySelector("svg");
+    const show = (i) => {
+      const p = pts[i];
+      const r = el.getBoundingClientRect(), k = r.width / W;
+      const w = p.c.res.filter((z) => z.r === "W").length, l = p.c.res.filter((z) => z.r === "L").length;
+      tip.innerHTML = `${fmtDate(p.d)}　<b>${p.c.pts}点</b>${p.c.res.length ? `　${w}勝${l}敗` : ""}`;
+      tip.style.left = x(i) * k + 6 + "px";
+      tip.style.top = y(p.c.pts) * k + 10 + "px";
+      tip.hidden = false;
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    };
+    box.querySelectorAll(".hit").forEach((h) => {
+      h.addEventListener("mouseenter", () => show(+h.dataset.i));
+      h.addEventListener("click", () => show(+h.dataset.i));
+    });
+    el.addEventListener("mouseleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+  })();
+
+  // ---- 対局記録の表 ----
+  let prev = null;
+  const rows = [];
+  for (const p of pts) {
+    const delta = prev == null ? null : p.c.pts - prev;
+    prev = p.c.pts;
+    if (!p.c.res.length && !p.c.adj && delta === 0) continue;
+    const words = p.c.res.map((z) => `${nameOf(model, z.o)}${z.r === "W" ? "○" : z.r === "L" ? "●" : "△"}`).join("、");
+    rows.push(`<tr><td>${fmtDate(p.d)}</td>
+      <td>${resultsHtml(p.c.res, model)}${p.c.adj ? ` <span class="muted">調整${p.c.adj > 0 ? "+" : ""}${p.c.adj}</span>` : ""}<div class="vs">${esc(words)}</div></td>
+      <td>${delta == null ? "" : Igo.deltaHtml(delta)}</td>
+      <td class="num">${p.c.pts}</td></tr>`);
+  }
+  document.getElementById("hist").innerHTML =
+    `<thead><tr><th>日付</th><th>結果（○勝 ●負 △持碁）</th><th>増減</th><th style="text-align:right">持ち点</th></tr></thead><tbody>` +
+    (rows.reverse().join("") || `<tr><td colspan="4" class="empty">記録がありません</td></tr>`) + `</tbody>`;
+})();
+</script>
+</body>
+</html>

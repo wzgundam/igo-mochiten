@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入力用QRコード - 東書 囲碁の会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1><a href="./"><span class="stone b"></span><span class="stone w"></span> 東書 囲碁の会</a></h1>
+  <a class="btn" href="./">持ち点表</a>
+</header>
+<main class="wrap qr-page">
+  <h2 style="font-size:22px;color:inherit">対局結果の入力はこちら</h2>
+  <p>スマートフォンのカメラで読み取ってください</p>
+  <div id="qr"></div>
+  <p class="url" id="url"></p>
+
+  <div class="card sec noprint" style="text-align:left;margin-top:24px">
+    <div class="field">
+      <label for="key">QRコードに含める合言葉（任意）</label>
+      <input id="key" type="text" autocomplete="off" placeholder="Apps Script に設定した合言葉">
+    </div>
+    <p class="muted">合言葉を入れると、QRコードから開いた人は合言葉の入力が不要になります。印刷して会場に貼る用途を想定しています。</p>
+    <button class="btn primary" onclick="print()">印刷する</button>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const keyEl = document.getElementById("key");
+  keyEl.value = Igo.getKey();
+  function draw() {
+    const u = new URL("input.html", location.href);
+    if (keyEl.value.trim()) u.searchParams.set("k", keyEl.value.trim());
+    const url = u.toString();
+    document.getElementById("url").textContent = url;
+    if (typeof qrcode !== "function") {
+      document.getElementById("qr").innerHTML = `<p class="muted">QRコードを作成できませんでした（ネット接続を確認してください）。</p>`;
+      return;
+    }
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    document.getElementById("qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  }
+  keyEl.addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東書 囲碁の会 持ち点表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./"><span class="stone b"></span><span class="stone w"></span> 東書 囲碁の会 持ち点表</a></h1>
+  <a class="btn primary" href="input.html">結果を入力</a>
+  <a class="btn" href="qr.html">QRコード</a>
+</header>
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="rank">現在の持ち点</button>
+    <button role="tab" aria-selected="false" data-tab="grid">一覧表</button>
+  </div>
+  <section id="tab-rank">
+    <ul class="list card" id="rank"><li class="empty">読み込み中…</li></ul>
+    <p class="muted">名前を押すと、その人の点数の推移と対局の記録が見られます。▲▼ は最後に対局した日の増減です。</p>
+  </section>
+  <section id="tab-grid" hidden>
+    <div class="grid-wrap"><table class="grid" id="grid"></table></div>
+    <p class="muted">白丸 ① = その番号の人に勝ち、黒丸 ❶ = 負け、△ = 持碁。薄い数字は欠席（前回の点を引き継ぎ）。</p>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/avatars.js"></script>
+<script>
+(async function () {
+  const { esc, resultsHtml, deltaHtml, fmtDate } = Igo;
+  const model = await Igo.loadAll();
+  Igo.banner(model, document.getElementById("banner"));
+
+  // 現在の持ち点
+  const topPts = Math.max(...model.members.map((m) => model.series.get(m.no)).filter((s) => s.active).map((s) => s.current));
+  const rows = model.members.map((m) => {
+    const s = model.series.get(m.no);
+    const top = s.active && s.current === topPts;
+    const sub = s.lastDate ? `最終対局 ${fmtDate(s.lastDate)}<br>通算 ${s.W}勝${s.L}敗${s.D ? s.D + "分" : ""}` : "対局記録なし";
+    return `<li class="${s.active ? "" : "inactive"} ${top ? "rank-1" : ""}"><a class="row-link" href="member.html?no=${m.no}">
+      <span class="face">${IgoAvatar.avatarSVG(m.no, 60)}<span class="no">${m.no}</span></span>
+      <span><span class="nm">${esc(m.name)}</span><br><span class="sub">${sub}</span></span>
+      ${s.lastDate ? deltaHtml(s.lastDelta) : "<span></span>"}
+      <span class="pts">${s.current ?? "—"}</span></a></li>`;
+  });
+  document.getElementById("rank").innerHTML = rows.join("");
+
+  // 一覧表（新しい日付が左）
+  const dates = model.dates.slice().reverse();
+  let html = `<thead><tr><th class="nm">氏名</th>${dates.map((d) => `<th>${fmtDate(d)}</th>`).join("")}</tr></thead><tbody>`;
+  for (const m of model.members) {
+    const s = model.series.get(m.no);
+    html += `<tr><th class="nm">${Igo.whiteCircle(m.no)} ${esc(m.name)}</th>`;
+    for (const d of dates) {
+      const c = s.cells[d];
+      const p = c.pts == null ? "" : `<span class="p ${c.absent ? "carry" : ""}">${c.pts}</span>`;
+      const adj = c.adj ? `<span class="muted">${c.adj > 0 ? "+" : ""}${c.adj}</span>` : "";
+      html += `<td>${p}<span class="r">${resultsHtml(c.res, model)}${adj}</span></td>`;
+    }
+    html += `</tr>`;
+  }
+  document.getElementById("grid").innerHTML = html + "</tbody>";
+
+  // タブ
+  document.querySelectorAll(".tabs button").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      document.getElementById("tab-rank").hidden = b.dataset.tab !== "rank";
+      document.getElementById("tab-grid").hidden = b.dataset.tab !== "grid";
+      history.replaceState(null, "", b.dataset.tab === "grid" ? "#grid" : location.pathname);
+    })
+  );
+  if (location.hash === "#grid") document.querySelector('[data-tab="grid"]').click();
+})();
+</script>
+</body>
+</html>
