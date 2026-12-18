@@ -468,3 +468,52 @@ main.wrap { overflow-x: hidden; }
   header.top, .noprint { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* ---- 手合割 ---- */
+.vs-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.vs-grid .player label { display: block; font-weight: 900; font-size: 14px; margin-bottom: 6px; }
+.vs-grid .player select { font-size: 15px; }
+.pts-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pts-row input { flex: 1; min-width: 0; width: 100%; min-height: 50px; padding: 8px 12px; border-radius: var(--radius); border: 3px solid var(--ink);
+  font-family: var(--num); font-size: 24px; background: #fff; color: var(--ink); }
+.pts-row .rank { flex: none; font-weight: 900; color: var(--seal); }
+.vs-mark { font-family: var(--num); font-size: 26px; color: #fff; -webkit-text-stroke: 1.5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 var(--seal); }
+@media (max-width: 560px) {
+  .vs-grid { grid-template-columns: 1fr; }
+  .vs-mark { text-align: center; margin: -4px 0; }
+}
+.teai-result { margin-top: 18px; padding: 16px; position: relative; overflow: hidden; isolation: isolate; }
+.teai-result::before {
+  content: ""; position: absolute; inset: -60%; z-index: -1;
+  background: repeating-conic-gradient(from 0deg at 50% 30%, rgba(232,185,60,.22) 0 2deg, transparent 2deg 8deg);
+}
+.teai-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.teai-diff { font-weight: 900; }
+.teai-diff b { font-family: var(--num); font-size: 24px; }
+.teai-label {
+  font-family: var(--display); font-weight: 800; font-size: 44px; line-height: 1.1; color: var(--ink);
+  text-shadow: 3px 3px 0 var(--gold); padding: 0 4px;
+}
+.teai-stones { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 180px; }
+.teai-stones .mini-stone { width: 18px; height: 18px; }
+.teai-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.tp { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); padding: 8px; box-shadow: 3px 3px 0 var(--ink); }
+.tp .avatar { flex: none; }
+.tp-color { font-weight: 900; display: flex; align-items: center; gap: 4px; }
+.tp-color .mini-stone { width: 18px; height: 18px; }
+.tp-name { font-weight: 900; font-size: 17px; }
+@media (max-width: 420px) { .teai-players { grid-template-columns: 1fr; } }
+.teai-summary { display: grid; gap: 6px; font-size: 17px; background: #fff; border: 2px dashed var(--ink-3); border-radius: var(--radius); padding: 10px 12px; }
+.teai-summary .mini-stone { width: 18px; height: 18px; vertical-align: -3px; }
+.teai-summary .big-n { font-family: var(--num); font-weight: 400; font-size: 26px; color: var(--seal); }
+.teai-table-wrap { overflow-x: auto; overscroll-behavior: none; }
+table.teai-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.teai-table th, table.teai-table td { border: 1px solid var(--soft); padding: 4px 6px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.teai-table thead th { background: var(--night); color: var(--gold-2); font-family: var(--display); }
+table.teai-table tbody th { background: #f6ecd6; }
+table.teai-table th.hl-col { background: var(--seal); color: #fff; }
+table.teai-table tr.hl-row td, table.teai-table tr.hl-row th { background: #fff1c2; }
+table.teai-table td.hl { background: var(--seal) !important; color: #fff; font-weight: 900; font-size: 15px; outline: 3px solid #000; outline-offset: -3px; }
+.rank-table td, .rank-table th { font-size: 14px; }
+.sel-teai { display: block; margin-top: 6px; font-size: 14px; font-weight: 900; }
+.sel-teai a { font-size: 12px; margin-left: 6px; }

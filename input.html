@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>対局結果の入力 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218c">
+<link rel="stylesheet" href="assets/style.css?v=20261218d">
 </head>
 <body>
 <header class="top">
@@ -89,8 +89,9 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="config.js?v=20261218c"></script>
-<script src="assets/app.js?v=20261218c"></script>
+<script src="config.js?v=20261218d"></script>
+<script src="assets/app.js?v=20261218d"></script>
+<script src="assets/handicap.js?v=20261218d"></script>
 <script>
 (async function () {
   const { esc, nameOf, whiteCircle } = Igo;
@@ -175,6 +176,12 @@
     else if (opp && res)
       sel.innerHTML = `<span class="mini-stone ${RES[res].stone}"></span><b>${esc(nameOf(model, opp))}</b> さんに <b class="res-${res}">${RES[res].label}</b>`;
     else sel.innerHTML = `<span class="muted">${opp ? `相手：${esc(nameOf(model, opp))}　→ 結果を選んでください` : res ? `結果：${RES[res].label}　→ 相手を選んでください` : "相手と結果を選ぶと、ここに表示されます"}</span>`;
+    if (m && opp) {
+      // 手合割（当日開始時の持ち点で計算）
+      const r = IgoTeai.match({ name: nameOf(model, m), pts: model.series.get(m).current }, { name: nameOf(model, opp), pts: model.series.get(opp).current });
+      sel.innerHTML += `<span class="sel-teai">手合：<b>${r.label}</b>${r.stones ? `（黒 ${esc(r.black.name)} が${r.stones}子置く）` : r.even ? "（ニギリ）" : `（黒 ${esc(r.black.name)}）`}　${r.komiText}<a href="teai.html?a=${m}&b=${opp}">手合割表 ›</a></span>`;
+      sel.style.flexWrap = "wrap";
+    }
     sel.classList.toggle("ready", !!(m && opp && res));
     $("addBtn").disabled = !(m && opp && res);
 

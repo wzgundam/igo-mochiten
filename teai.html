@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手合割の計算 - 東書 囲碁の会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261218d">
+</head>
+<body>
+<header class="top">
+  <h1><a href="./"><span class="stone b"></span><span class="stone w"></span> 手合割の計算</a></h1>
+  <a class="btn" href="./">持ち点表</a>
+</header>
+<main class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <p class="muted" style="margin-top:0">対局する二人を選ぶと、持ち点の差から置石とコミを自動で計算します。点数は手で直すこともできます。</p>
+
+  <div class="vs-grid">
+    <div class="card sec player" id="pA">
+      <label for="selA">対局者 A</label>
+      <select id="selA"></select>
+      <div class="pts-row"><input id="ptsA" type="number" inputmode="numeric" placeholder="持ち点"><span class="rank" id="rankA"></span></div>
+    </div>
+    <div class="vs-mark">VS</div>
+    <div class="card sec player" id="pB">
+      <label for="selB">対局者 B</label>
+      <select id="selB"></select>
+      <div class="pts-row"><input id="ptsB" type="number" inputmode="numeric" placeholder="持ち点"><span class="rank" id="rankB"></span></div>
+    </div>
+  </div>
+
+  <div class="card teai-result" id="result" hidden></div>
+
+  <h2>囲碁手合割表</h2>
+  <div class="card teai-table-wrap"><table class="teai-table" id="table"></table></div>
+  <p class="muted">九子以上は置かない。点数差が96以上の場合、たとえば108点の時は下一桁が同じ88の行に着目する。108は88より20点多いので、白からのコミ出しが 2＋20＝22 の九子局となる。</p>
+
+  <h2>持ち点と段級位</h2>
+  <div class="card teai-table-wrap"><table class="teai-table rank-table" id="ranks"></table></div>
+</main>
+<script src="config.js?v=20261218d"></script>
+<script src="assets/app.js?v=20261218d"></script>
+<script src="assets/avatars.js?v=20261218d"></script>
+<script src="assets/handicap.js?v=20261218d"></script>
+<script>
+(async function () {
+  const { esc, whiteCircle } = Igo;
+  const $ = (id) => document.getElementById(id);
+  const COLS = ["先", "二子", "三子", "四子", "五子", "六子", "七子", "八子", "九子"];
+
+  // ---- 手合割表 ----
+  function drawTable(hl) {
+    let h = `<thead><tr><th colspan="2">コミ出し</th>${COLS.map((c, i) => `<th class="${hl && hl.col === i ? "hl-col" : ""}">${c}</th>`).join("")}</tr>
+      <tr><th>黒</th><th>白</th>${COLS.map(() => "<th></th>").join("")}</tr></thead><tbody>`;
+    for (let k = 6; k >= 1; k--) {
+      const d = 6 - k;
+      const on = hl && hl.diff === d;
+      h += `<tr class="${on ? "hl-row" : ""}"><th>${k}</th><th></th><td class="${on ? "hl" : ""}">${d === 0 ? "差0" : d}</td>${COLS.slice(1).map(() => "<td></td>").join("")}</tr>`;
+    }
+    for (let k = 0; k <= 9; k++) {
+      h += `<tr class="${hl && hl.diff >= 6 && (hl.diff - 6) % 10 === k ? "hl-row" : ""}"><th></th><th>${k}</th>`;
+      for (let c = 0; c < 9; c++) {
+        const v = 6 + c * 10 + k;
+        const on = hl && hl.diff === v;
+        h += `<td class="${on ? "hl" : ""}">${v}</td>`;
+      }
+      h += `</tr>`;
+    }
+    $("table").innerHTML = h + "</tbody>";
+    // 該当マスが画面に入るように表を横に送る
+    const cell = $("table").querySelector("td.hl"), wrap = $("table").parentElement;
+    if (cell) wrap.scrollLeft = Math.max(0, cell.offsetLeft - wrap.clientWidth / 2 + cell.offsetWidth / 2);
+  }
+
+  // ---- 段級位表 ----
+  (function drawRanks() {
+    const kyu = [], dan = [];
+    for (let k = 10; k >= 1; k--) { const lo = 240 - k * 10; kyu.push([`${k}級`, `${lo}〜${lo + 9}点`]); }
+    const D = ["初", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+    D.forEach((n, i) => { const lo = 240 + i * 10; dan.push([`${n}段`, `${lo}〜${lo + 9}点`]); });
+    let h = "<tbody>";
+    for (let i = 0; i < 10; i++) h += `<tr><th>${kyu[i][0]}</th><td>${kyu[i][1]}</td><th>${dan[i][0]}</th><td>${dan[i][1]}</td></tr>`;
+    $("ranks").innerHTML = h + "</tbody>";
+  })();
+
+  // ---- 対局者 ----
+  let model = null;
+  try { model = await Igo.loadAll(); Igo.banner(model, $("banner")); } catch (e) { /* 手入力だけでも使える */ }
+  const members = model ? model.members.slice().sort((a, b) => (model.series.get(b.no).active - model.series.get(a.no).active) || a.no - b.no) : [];
+  const opts = `<option value="">— 手入力 —</option>` + members.map((m) => {
+    const s = model.series.get(m.no);
+    return `<option value="${m.no}">${whiteCircle(m.no)} ${esc(m.name)}（${s.current}）</option>`;
+  }).join("");
+  $("selA").innerHTML = opts;
+  $("selB").innerHTML = opts;
+
+  const q = new URLSearchParams(location.search);
+  const me = +q.get("a") || Igo.getMe() || 0;
+  const op = +q.get("b") || 0;
+  function pick(sel, pts, no) {
+    if (!no || !model || !model.series.get(no)) return;
+    $(sel).value = String(no);
+    $(pts).value = model.series.get(no).current;
+  }
+  pick("selA", "ptsA", me);
+  pick("selB", "ptsB", op);
+
+  ["A", "B"].forEach((x) => {
+    $("sel" + x).onchange = () => {
+      const no = +$("sel" + x).value;
+      if (no) $("pts" + x).value = model.series.get(no).current;
+      update();
+    };
+    $("pts" + x).oninput = update;
+  });
+
+  function nameOf(x) {
+    const no = +$("sel" + x).value;
+    return no && model ? model.byNo.get(no).name : `対局者${x}`;
+  }
+
+  function update() {
+    const a = parseInt($("ptsA").value, 10), b = parseInt($("ptsB").value, 10);
+    $("rankA").textContent = isNaN(a) ? "" : IgoTeai.rank(a);
+    $("rankB").textContent = isNaN(b) ? "" : IgoTeai.rank(b);
+    if (isNaN(a) || isNaN(b)) { $("result").hidden = true; drawTable(null); return; }
+    const A = { name: nameOf("A"), pts: a, no: +$("selA").value };
+    const B = { name: nameOf("B"), pts: b, no: +$("selB").value };
+    const r = IgoTeai.match(A, B);
+    const face = (p) => p.no && window.IgoAvatar ? IgoAvatar.avatarSVG(p.no, 64) : "";
+    $("result").hidden = false;
+    $("result").innerHTML = `
+      <div class="teai-head">
+        <span class="teai-diff">点数差 <b>${r.diff}</b></span>
+        <span class="teai-label">${r.label}</span>
+        ${r.stones ? `<span class="teai-stones">${'<span class="mini-stone b"></span>'.repeat(r.stones)}</span>` : ""}
+      </div>
+      <div class="teai-players">
+        <div class="tp">
+          ${face(r.black)}
+          <div><div class="tp-color"><span class="mini-stone b"></span> 黒${r.even ? "（ニギリ）" : ""}</div>
+          <div class="tp-name">${esc(r.black.name)}</div><div class="muted">${r.black.pts}点 ${IgoTeai.rank(r.black.pts)}</div></div>
+        </div>
+        <div class="tp">
+          ${face(r.white)}
+          <div><div class="tp-color"><span class="mini-stone w"></span> 白${r.even ? "（ニギリ）" : ""}</div>
+          <div class="tp-name">${esc(r.white.name)}</div><div class="muted">${r.white.pts}点 ${IgoTeai.rank(r.white.pts)}</div></div>
+        </div>
+      </div>
+      <div class="teai-summary">
+        ${r.stones ? `<div><b>置石</b>：黒が <b class="big-n">${r.stones}</b> 子置く</div>` : `<div><b>置石</b>：なし（${r.even ? "互先・ニギリで黒白を決める" : "下位の人が黒を持つ"}）</div>`}
+        <div><b>コミ</b>：${r.komi === 0 ? "なし" : r.komiFrom === "black"
+          ? `<span class="mini-stone b"></span> 黒が <span class="mini-stone w"></span> 白に <b class="big-n">${r.komi}</b> 目出す`
+          : `<span class="mini-stone w"></span> 白が <span class="mini-stone b"></span> 黒に <b class="big-n">${r.komi}</b> 目出す`}</div>
+      </div>`;
+    // 表の該当マス
+    // 96点差以上は、下一桁が同じ九子の行（86〜95）を示す
+    const d = r.diff >= 96 ? 86 + ((r.diff % 10) - 6 + 10) % 10 : r.diff;
+    drawTable({ diff: d, col: d < 6 ? 0 : Math.floor((d - 6) / 10) });
+  }
+
+  drawTable(null);
+  update();
+})();
+</script>
+</body>
+</html>

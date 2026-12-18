@@ -12,6 +12,7 @@
 | `member.html?no=번호` | 개인 페이지 (그래프, 대국 기록) |
 | `input.html` | 결과 입력 화면 (QR코드가 여기로 연결) |
 | `qr.html` | 입력용 QR코드 표시·인쇄 |
+| `teai.html` | 手合割 계산 (두 사람의 持ち点 차이 → 置石・コミ, 段級位) |
 | `config.js` | Apps Script URL 설정 |
 | `data/data.json` | Excel에서 가져온 2026.11.21까지의 기록 |
 | `gas/Code.gs` | 입력 데이터를 저장하는 Google Apps Script |
