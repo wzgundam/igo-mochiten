@@ -251,6 +251,9 @@
     }
   }
 
+  // QRコードの ?k=合言葉 はどのページで開いても保存する
+  try { captureKeyFromUrl(); } catch (e) {}
+
   window.Igo = {
     CFG, whiteCircle, blackCircle, resultMark, todayISO, fmtDate, pendingNote,
     loadAll, post, getKey, setKey, getMe, setMe, captureKeyFromUrl, hasApi,

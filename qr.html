@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>入力用QRコード - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218e">
+<link rel="stylesheet" href="assets/style.css?v=20261218f">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
@@ -14,8 +14,8 @@
   <a class="btn" href="./">持ち点表</a>
 </header>
 <main class="wrap qr-page">
-  <h2 style="font-size:22px;color:inherit">対局結果の入力はこちら</h2>
-  <p>スマートフォンのカメラで読み取ってください</p>
+  <h2 style="font-size:22px;color:inherit">東書 囲碁の会 持ち点表</h2>
+  <p>スマートフォンのカメラで読み取ってください<br><span class="muted">持ち点の確認・手合割・対局結果の入力ができます</span></p>
   <div id="qr"></div>
   <p class="url" id="url"></p>
 
@@ -28,13 +28,13 @@
     <button class="btn primary" onclick="print()">印刷する</button>
   </div>
 </main>
-<script src="config.js?v=20261218e"></script>
-<script src="assets/app.js?v=20261218e"></script>
+<script src="config.js?v=20261218f"></script>
+<script src="assets/app.js?v=20261218f"></script>
 <script>
   const keyEl = document.getElementById("key");
   keyEl.value = Igo.getKey();
   function draw() {
-    const u = new URL("input.html", location.href);
+    const u = new URL("./", location.href);
     if (keyEl.value.trim()) u.searchParams.set("k", keyEl.value.trim());
     const url = u.toString();
     document.getElementById("url").textContent = url;
