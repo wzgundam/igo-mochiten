@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>入力用QRコード - 東書 囲碁の会</title>
+<title>QRコードと使い方 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218f">
+<link rel="stylesheet" href="assets/style.css?v=20261218g">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
@@ -14,41 +14,83 @@
   <a class="btn" href="./">持ち点表</a>
 </header>
 <main class="wrap qr-page">
-  <h2 style="font-size:22px;color:inherit">東書 囲碁の会 持ち点表</h2>
+  <h2 class="qr-title">東書 囲碁の会 持ち点表</h2>
   <p>スマートフォンのカメラで読み取ってください<br><span class="muted">持ち点の確認・手合割・対局結果の入力ができます</span></p>
   <div id="qr"></div>
   <p class="url" id="url"></p>
+  <p class="noprint"><button class="btn primary" onclick="print()">印刷する</button></p>
 
-  <div class="card sec noprint" style="text-align:left;margin-top:24px">
-    <div class="field">
-      <label for="key">QRコードに含める合言葉（任意）</label>
-      <input id="key" type="text" autocomplete="off" placeholder="Apps Script に設定した合言葉">
+  <section class="card guide">
+    <h3>使い方</h3>
+
+    <div class="g-step">
+      <span class="g-no">1</span>
+      <div><b>持ち点を見る</b>
+        <p>最初の画面に全員の持ち点が出ます。名前を押すと、その人の点数の移り変わりと対局の記録が見られます。「一覧表」で日付ごとの表も見られます。</p></div>
     </div>
-    <p class="muted">合言葉を入れると、QRコードから開いた人は合言葉の入力が不要になります。印刷して会場に貼る用途を想定しています。</p>
-    <button class="btn primary" onclick="print()">印刷する</button>
-  </div>
+
+    <div class="g-step">
+      <span class="g-no">2</span>
+      <div><b>対局の前に「手合割」を確認</b>
+        <p>上の「手合割」を押し、対局する二人を横にスクロールして選びます。持ち点の差から、黒白・置石・コミが自動で出ます。</p></div>
+    </div>
+
+    <div class="g-step">
+      <span class="g-no">3</span>
+      <div><b>対局が終わったら「結果を入力」</b>
+        <ol>
+          <li>「対局日」と「自分の名前」を選ぶ（名前は次回から覚えています）</li>
+          <li>対局相手を押す</li>
+          <li>「勝ち」「負け」「持碁」のどれかを押す</li>
+          <li>「＋ この対局を追加」を押す（何局でも続けて追加できます）</li>
+          <li>「この内容で登録する」→ 確認画面で「登録する」</li>
+        </ol>
+        <p class="g-note">一局につき、<b>どちらか一人が入力すれば</b>二人の点数に反映されます。相手がすでに入力した対局は「登録済みの対局」に出ます。</p></div>
+    </div>
+
+    <div class="g-step">
+      <span class="g-no">4</span>
+      <div><b>点数が変わるのは、その日の対局が終わってから</b>
+        <p>勝ち ＋1点、負け −1点、持碁 ±0。当日の対局はすべて当日開始時の持ち点で行い、結果は<b>翌日（0時以降）</b>に持ち点へ反映されます。それまでは「反映待ち」と表示されます。</p></div>
+    </div>
+
+    <div class="g-step">
+      <span class="g-no">5</span>
+      <div><b>間違えて入力したとき</b>
+        <p>「結果を入力」画面の下の「登録済みの対局」で、その対局の「取消」を押してください。</p></div>
+    </div>
+
+    <div class="g-step">
+      <span class="g-no">6</span>
+      <div><b>合言葉をきかれたら</b>
+        <p>このQRコードから開けば通常は不要です。きかれた場合は、世話役に会の合言葉を確認してください（一度入れれば次回からは不要です）。</p></div>
+    </div>
+
+    <div class="g-tip">
+      <b>便利な使い方：</b>ホーム画面に追加しておくと、アプリのようにすぐ開けます。<br>
+      iPhone：共有ボタン（□↑）→「ホーム画面に追加」　／　Android：︙ メニュー →「ホーム画面に追加」
+    </div>
+  </section>
 </main>
-<script src="config.js?v=20261218f"></script>
-<script src="assets/app.js?v=20261218f"></script>
+<script src="config.js?v=20261218g"></script>
+<script src="assets/app.js?v=20261218g"></script>
 <script>
-  const keyEl = document.getElementById("key");
-  keyEl.value = Igo.getKey();
-  function draw() {
+  // この端末に保存済みの合言葉があれば QR コードに含める（画面には表示しない）
+  (function draw() {
     const u = new URL("./", location.href);
-    if (keyEl.value.trim()) u.searchParams.set("k", keyEl.value.trim());
-    const url = u.toString();
-    document.getElementById("url").textContent = url;
+    const shown = u.toString();
+    const key = Igo.getKey();
+    if (key) u.searchParams.set("k", key);
+    document.getElementById("url").textContent = shown;
     if (typeof qrcode !== "function") {
       document.getElementById("qr").innerHTML = `<p class="muted">QRコードを作成できませんでした（ネット接続を確認してください）。</p>`;
       return;
     }
     const qr = qrcode(0, "M");
-    qr.addData(url);
+    qr.addData(u.toString());
     qr.make();
     document.getElementById("qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
-  }
-  keyEl.addEventListener("input", draw);
-  draw();
+  })();
 </script>
 </body>
 </html>

@@ -546,3 +546,36 @@ table.teai-table td.hl { background: var(--seal) !important; color: #fff; font-w
 
 /* hidden 属性は常に優先 */
 [hidden] { display: none !important; }
+
+/* QRページの使い方 */
+.guide { text-align: left; margin-top: 22px; padding: 16px 16px 12px; }
+.guide h3 { font-family: var(--display); font-size: 22px; margin: 0 0 10px; }
+.g-step { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--soft); }
+.g-step:first-of-type { border-top: 0; }
+.g-no {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--num); font-size: 15px;
+  color: #fff; background: radial-gradient(circle at 33% 28%, #8a8a8a 0%, #2a2a2a 30%, #030303 72%); box-shadow: 1px 2px 3px rgba(0,0,0,.4);
+}
+.g-step b { font-size: 16px; }
+.g-step p, .g-step ol { margin: 4px 0 0; font-size: 14px; line-height: 1.7; }
+.g-step ol { padding-left: 1.3em; }
+.g-note { background: #fff1c2; border-radius: 4px; padding: 4px 8px; }
+.g-tip { margin-top: 8px; font-size: 13px; line-height: 1.7; background: #f6ecd6; border-radius: 4px; padding: 8px 10px; }
+@media print {
+  .qr-page #qr svg { width: 40mm !important; border-width: 3px; box-shadow: none; padding: 4px; }
+  .guide { box-shadow: none; border-width: 2px; margin-top: 6px; padding: 6px 12px; }
+  .wrap { padding: 0 !important; }
+  .qr-page p { margin: 4px 0; }
+  .guide h3 { font-size: 17px; margin: 0 0 4px; }
+  .g-no { width: 24px; height: 24px; font-size: 12px; }
+  .g-step { grid-template-columns: 28px 1fr; }
+  .g-step b { font-size: 13px; }
+  @page { size: A4; margin: 10mm; }
+  .g-step { padding: 5px 0; }
+  .g-step p, .g-step ol { font-size: 11.5px; line-height: 1.55; }
+  .g-tip { font-size: 11px; }
+  .qr-page h2 { margin-top: 0; box-shadow: none; }
+  .url { margin: 2px 0; }
+}
+
+.qr-title { font-size: 22px; }
