@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>対局結果の入力 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218g">
+<link rel="stylesheet" href="assets/style.css?v=20261218h">
 </head>
 <body>
 <header class="top">
@@ -32,8 +32,9 @@
         <div class="date-box"><input id="date" type="date"></div>
       </div>
       <div class="field" style="margin-bottom:0">
-        <label for="me">自分の名前</label>
-        <select id="me"></select>
+        <div class="lbl">自分の名前 <span class="muted">← 横にスクロールして選ぶ →</span></div>
+        <div class="picker" id="mePick" role="listbox" aria-label="自分の名前"></div>
+        <select id="me" hidden></select>
       </div>
     </div>
 
@@ -41,7 +42,8 @@
 
     <div class="step">
       <div class="step-h"><span class="step-no">一</span>対局相手を選ぶ</div>
-      <div class="chips" id="opps"></div>
+      <div class="muted" style="margin:-6px 0 2px">← 横にスクロールして選ぶ →</div>
+      <div class="picker" id="opps" role="listbox" aria-label="対局相手"></div>
     </div>
 
     <div class="step">
@@ -89,9 +91,10 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="config.js?v=20261218g"></script>
-<script src="assets/app.js?v=20261218g"></script>
-<script src="assets/handicap.js?v=20261218g"></script>
+<script src="config.js?v=20261218h"></script>
+<script src="assets/app.js?v=20261218h"></script>
+<script src="assets/handicap.js?v=20261218h"></script>
+<script src="assets/avatars.js?v=20261218h"></script>
 <script>
 (async function () {
   const { esc, nameOf, whiteCircle } = Igo;
@@ -123,7 +126,7 @@
   }
   $("passBtn").onclick = async () => {
     Igo.setKey($("pass").value.trim());
-    try { await Igo.post({ action: "check" }); await checkGate(); }
+    try { await Igo.post({ action: "check" }); await checkGate(); markMe(); }
     catch (e) { Igo.setKey(""); toast(e.message); }
   };
 
@@ -135,6 +138,38 @@
   if (Igo.getMe()) $("me").value = String(Igo.getMe());
 
   const me = () => +$("me").value || 0;
+
+  // 顔アイコン付きのカード（手合割の画面と同じ形）
+  function pkCard(m) {
+    const s = model.series.get(m.no);
+    return `<button type="button" class="pk ${s.active ? "" : "pk-off"}" role="option" data-no="${m.no}" aria-selected="false">
+      ${IgoAvatar.avatarSVG(m.no, 54)}
+      <span class="pk-name">${esc(m.name)}</span>
+      <span class="pk-pts">${s.current ?? ""}<small>${IgoTeai.rank(s.current)}</small></span></button>`;
+  }
+  function centerIn(box, el) {
+    if (el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }
+  $("mePick").innerHTML = activeFirst.map(pkCard).join("");
+  $("mePick").querySelectorAll(".pk").forEach((b) => (b.onclick = () => {
+    $("me").value = b.dataset.no;
+    $("me").onchange();
+  }));
+  function markMe() {
+    let on = null;
+    $("mePick").querySelectorAll(".pk").forEach((b) => {
+      const sel = b.dataset.no === $("me").value;
+      b.setAttribute("aria-selected", String(sel));
+      if (sel) on = b;
+    });
+    centerIn($("mePick"), on);
+  }
+  $("opps").innerHTML = activeFirst.map(pkCard).join("");
+  $("opps").querySelectorAll(".pk").forEach((b) => (b.onclick = () => {
+    opp = opp === +b.dataset.no ? 0 : +b.dataset.no;
+    if (opp) centerIn($("opps"), b);
+    render();
+  }));
   const date = () => $("date").value;
   const deltaOf = (list) => list.reduce((t, p) => t + (p.r === "W" ? 1 : p.r === "L" ? -1 : 0), 0);
 
@@ -160,11 +195,10 @@
     const m = me();
 
     // 一 相手
-    $("opps").innerHTML = activeFirst.filter((x) => x.no !== m).map((x) => {
-      const s = model.series.get(x.no);
-      return `<button class="chip" aria-pressed="${x.no === opp}" data-no="${x.no}"><span class="n">${whiteCircle(x.no)}</span>${esc(x.name)}<small>${s.current ?? ""}</small></button>`;
-    }).join("");
-    $("opps").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { opp = opp === +b.dataset.no ? 0 : +b.dataset.no; render(); }));
+    $("opps").querySelectorAll(".pk").forEach((b) => {
+      b.hidden = +b.dataset.no === m;          // 自分は相手に出さない
+      b.setAttribute("aria-selected", String(+b.dataset.no === opp));
+    });
 
     // 二 結果
     document.querySelectorAll(".res-btn").forEach((b) => {
@@ -241,7 +275,7 @@
     $("pending").scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  $("me").onchange = () => { Igo.setMe(me()); opp = 0; res = ""; pending = []; render(); };
+  $("me").onchange = () => { Igo.setMe(me()); opp = 0; res = ""; pending = []; markMe(); render(); };
   $("date").onchange = render;
 
   async function refresh() { model = await Igo.loadAll(); render(); }
@@ -307,6 +341,7 @@
 
   await checkGate();
   render();
+  markMe();
 })();
 </script>
 </body>
