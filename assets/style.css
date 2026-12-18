@@ -579,3 +579,7 @@ table.teai-table td.hl { background: var(--seal) !important; color: #fff; font-w
 }
 
 .qr-title { font-size: 22px; }
+
+/* 合言葉の再入力 */
+#keyModal input { width: 100%; margin: 6px 0 4px; }
+.k-err { color: var(--seal); font-weight: 900; margin: 4px 0; }

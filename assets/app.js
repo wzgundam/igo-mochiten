@@ -74,7 +74,11 @@
       body: JSON.stringify({ ...body, key: getKey() }),
     });
     const j = await res.json();
-    if (!j.ok) throw new Error(j.error === "passcode" ? "合言葉が違います" : j.error || "送信エラー");
+    if (!j.ok) {
+      const err = new Error(j.error === "passcode" ? "合言葉が違います" : j.error || "送信エラー");
+      err.code = j.error;
+      throw err;
+    }
     return j;
   }
 

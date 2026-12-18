@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>対局結果の入力 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218h">
+<link rel="stylesheet" href="assets/style.css?v=20261218i">
 </head>
 <body>
 <header class="top">
@@ -69,6 +69,21 @@
   </section>
 </main>
 
+<!-- 合言葉の再入力 -->
+<div class="modal" id="keyModal" hidden>
+  <div class="modal-box card" role="dialog" aria-modal="true" aria-labelledby="kTitle">
+    <h3 id="kTitle">合言葉を入力してください</h3>
+    <p class="m-meta" id="kMsg">合言葉が違うか、変更された可能性があります。</p>
+    <input id="kInput" type="password" autocomplete="off" placeholder="会の合言葉">
+    <p class="k-err" id="kErr" hidden>合言葉が違います。もう一度入力してください。</p>
+    <p class="muted">わからない場合は世話役に確認してください。一度正しく入れれば次回からは不要です。</p>
+    <div class="modal-btns">
+      <button class="btn" id="kCancel">やめる</button>
+      <button class="btn seal" id="kOk">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- 登録確認 -->
 <div class="modal" id="modal" hidden>
   <div class="modal-box card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -91,10 +106,10 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="config.js?v=20261218h"></script>
-<script src="assets/app.js?v=20261218h"></script>
-<script src="assets/handicap.js?v=20261218h"></script>
-<script src="assets/avatars.js?v=20261218h"></script>
+<script src="config.js?v=20261218i"></script>
+<script src="assets/app.js?v=20261218i"></script>
+<script src="assets/handicap.js?v=20261218i"></script>
+<script src="assets/avatars.js?v=20261218i"></script>
 <script>
 (async function () {
   const { esc, nameOf, whiteCircle } = Igo;
@@ -308,7 +323,7 @@
       : { date: date(), w: m, l: p.o, draw: p.r === "D", by: m });
     try {
       const s0 = model.series.get(m), wasPending = isPendingDate(), before = wasPending ? s0.after : s0.current;
-      await Igo.post({ action: "add", games });
+      await postWithKey({ action: "add", games });
       pending = [];
       await refresh();
       const s1 = model.series.get(m);
@@ -333,9 +348,48 @@
     box.onclick = close;
   }
 
+  // 合言葉を聞き直すダイアログ。正しいと確認できたら true、やめたら false
+  function askKey() {
+    return new Promise((resolve) => {
+      $("kInput").value = "";
+      $("kErr").hidden = true;
+      $("keyModal").hidden = false;
+      setTimeout(() => $("kInput").focus(), 50);
+      const done = (v) => { $("keyModal").hidden = true; resolve(v); };
+      $("kCancel").onclick = () => done(false);
+      $("kInput").onkeydown = (e) => { if (e.key === "Enter") $("kOk").click(); };
+      $("kOk").onclick = async () => {
+        const v = $("kInput").value.trim();
+        if (!v) return;
+        const old = Igo.getKey();
+        Igo.setKey(v);
+        $("kOk").disabled = true;
+        try {
+          await Igo.post({ action: "check" });
+          done(true);
+        } catch (e) {
+          Igo.setKey(old);
+          if (e.code === "passcode") { $("kErr").hidden = false; $("kInput").select(); }
+          else { toast(e.message); }
+        } finally { $("kOk").disabled = false; }
+      };
+    });
+  }
+  // 送信して、合言葉が違えば聞き直してからもう一度送る
+  async function postWithKey(body) {
+    for (;;) {
+      try { return await Igo.post(body); }
+      catch (e) {
+        if (e.code !== "passcode") throw e;
+        const ok = await askKey();
+        if (!ok) { const c = new Error("登録を中止しました（合言葉が未確認です）"); c.code = "cancel"; throw c; }
+      }
+    }
+  }
+
   async function del(id) {
     if (!confirm("この対局の登録を取り消しますか？")) return;
-    try { await Igo.post({ action: "delete", id }); await refresh(); toast("取り消しました"); }
+    try { await postWithKey({ action: "delete", id }); await refresh(); toast("取り消しました"); }
     catch (e) { toast(e.message); }
   }
 
