@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>手合割の計算 - 東書 囲碁の会</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261218d">
+<link rel="stylesheet" href="assets/style.css?v=20261218e">
 </head>
 <body>
 <header class="top">
@@ -18,14 +18,16 @@
 
   <div class="vs-grid">
     <div class="card sec player" id="pA">
-      <label for="selA">対局者 A</label>
-      <select id="selA"></select>
+      <div class="lbl">対局者 A <span class="muted">← 横にスクロールして選ぶ →</span></div>
+      <div class="picker" id="pickA" role="listbox" aria-label="対局者 A"></div>
+      <select id="selA" hidden></select>
       <div class="pts-row"><input id="ptsA" type="number" inputmode="numeric" placeholder="持ち点"><span class="rank" id="rankA"></span></div>
     </div>
     <div class="vs-mark">VS</div>
     <div class="card sec player" id="pB">
-      <label for="selB">対局者 B</label>
-      <select id="selB"></select>
+      <div class="lbl">対局者 B <span class="muted">← 横にスクロールして選ぶ →</span></div>
+      <div class="picker" id="pickB" role="listbox" aria-label="対局者 B"></div>
+      <select id="selB" hidden></select>
       <div class="pts-row"><input id="ptsB" type="number" inputmode="numeric" placeholder="持ち点"><span class="rank" id="rankB"></span></div>
     </div>
   </div>
@@ -39,10 +41,10 @@
   <h2>持ち点と段級位</h2>
   <div class="card teai-table-wrap"><table class="teai-table rank-table" id="ranks"></table></div>
 </main>
-<script src="config.js?v=20261218d"></script>
-<script src="assets/app.js?v=20261218d"></script>
-<script src="assets/avatars.js?v=20261218d"></script>
-<script src="assets/handicap.js?v=20261218d"></script>
+<script src="config.js?v=20261218e"></script>
+<script src="assets/app.js?v=20261218e"></script>
+<script src="assets/avatars.js?v=20261218e"></script>
+<script src="assets/handicap.js?v=20261218e"></script>
 <script>
 (async function () {
   const { esc, whiteCircle } = Igo;
@@ -95,6 +97,34 @@
   $("selA").innerHTML = opts;
   $("selB").innerHTML = opts;
 
+  // 横スクロールで選ぶ対局者リスト（顔アイコン付き）
+  function buildPicker(x) {
+    const box = $("pick" + x);
+    box.innerHTML = members.map((m) => {
+      const s = model.series.get(m.no);
+      return `<button type="button" class="pk ${s.active ? "" : "pk-off"}" role="option" data-no="${m.no}" aria-selected="false">
+        ${window.IgoAvatar ? IgoAvatar.avatarSVG(m.no, 54) : ""}
+        <span class="pk-name">${esc(m.name)}</span>
+        <span class="pk-pts">${s.current}<small>${IgoTeai.rank(s.current)}</small></span></button>`;
+    }).join("");
+    box.querySelectorAll(".pk").forEach((b) => (b.onclick = () => {
+      $("sel" + x).value = b.dataset.no;
+      $("sel" + x).onchange();
+    }));
+  }
+  function markPicker(x) {
+    const box = $("pick" + x), no = $("sel" + x).value;
+    let on = null;
+    box.querySelectorAll(".pk").forEach((b) => {
+      const sel = b.dataset.no === no;
+      b.setAttribute("aria-selected", String(sel));
+      if (sel) on = b;
+    });
+    // 選んだ人をリストの真ん中へ（ページ自体は動かさない）
+    if (on) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }
+  if (members.length) { buildPicker("A"); buildPicker("B"); }
+
   const q = new URLSearchParams(location.search);
   const me = +q.get("a") || Igo.getMe() || 0;
   const op = +q.get("b") || 0;
@@ -110,10 +140,12 @@
     $("sel" + x).onchange = () => {
       const no = +$("sel" + x).value;
       if (no) $("pts" + x).value = model.series.get(no).current;
+      markPicker(x);
       update();
     };
     $("pts" + x).oninput = update;
   });
+  if (members.length) { markPicker("A"); markPicker("B"); }
 
   function nameOf(x) {
     const no = +$("sel" + x).value;

@@ -517,3 +517,32 @@ table.teai-table td.hl { background: var(--seal) !important; color: #fff; font-w
 .rank-table td, .rank-table th { font-size: 14px; }
 .sel-teai { display: block; margin-top: 6px; font-size: 14px; font-weight: 900; }
 .sel-teai a { font-size: 12px; margin-left: 6px; }
+
+/* 手合割: 横スクロールの対局者リスト */
+.player .lbl { font-weight: 900; font-size: 14px; margin-bottom: 6px; }
+.player .lbl .muted { font-weight: 700; font-size: 11px; margin-left: 4px; }
+.picker {
+  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 6px 4px 10px;
+  scroll-snap-type: x proximity; overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.pk {
+  flex: none; width: 92px; scroll-snap-align: center; display: grid; justify-items: center; gap: 2px;
+  padding: 8px 4px 6px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface);
+  font: inherit; color: var(--ink); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); transition: transform .12s;
+}
+.pk .avatar { display: block; }
+.pk-name { font-weight: 900; font-size: 13px; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 84px; }
+.pk-pts { font-family: var(--num); font-size: 16px; line-height: 1.1; display: grid; justify-items: center; }
+.pk-pts small { font-family: inherit; font-size: 10px; color: var(--seal); font-weight: 900; }
+.pk-off { opacity: .55; }
+.pk[aria-selected="true"] {
+  opacity: 1; transform: translateY(-3px); box-shadow: 4px 4px 0 var(--gold); border-color: #000; color: #fff;
+  background: repeating-conic-gradient(from 0deg at 50% 30%, #000 0 4deg, #262b40 4deg 9deg);
+}
+.pk[aria-selected="true"] .pk-pts small { color: var(--gold-2); }
+.vs-grid { grid-template-columns: 1fr; }
+.vs-mark { text-align: center; margin: -4px 0; }
+
+/* hidden 属性は常に優先 */
+[hidden] { display: none !important; }
